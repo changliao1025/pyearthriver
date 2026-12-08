@@ -23,13 +23,28 @@ Install PyEarthRiver from PyPI:
 pip install pyearthriver
 ```
 
-Or install from source:
+Or install from source (requires a C++ compiler, Cython, and NumPy to build the Cython extensions):
 
 ```bash
 git clone https://github.com/changliao1025/pyearthriver.git
 cd pyearthriver
-pip install -e .
+python setup.py build_ext --inplace
+pip install --no-build-isolation --no-deps -e .
 ```
+
+### Building Cython Extensions
+
+PyEarthRiver includes Cython-accelerated spatial search routines (`pyearthriver/algorithms/cython/kernel.pyx`). When installing from source or modifying `.pyx` files, build the compiled extension in-place:
+
+```bash
+# Ensure Cython and NumPy are installed, along with a C++ compiler
+python setup.py build_ext --inplace
+
+# Force a clean rebuild after modifying .pyx sources
+python setup.py build_ext --inplace --force
+```
+
+> **Note:** If the Cython extension is not built, PyEarthRiver automatically falls back to pure-Python implementations.
 
 ## Quick Start
 
@@ -121,6 +136,7 @@ To set up a development environment:
 ```bash
 git clone https://github.com/changliao1025/pyearthriver.git
 cd pyearthriver
+python setup.py build_ext --inplace
 pip install -e ".[dev]"
 ```
 
