@@ -169,7 +169,7 @@ If you use PyEarthRiver in your research, please cite:
 
 ## Authors
 
-- Chang Liao - Pacific Northwest National Laboratory
+- Chang Liao - [Institute of Atmospheric Physics (IAP), Chinese Academy of Sciences (CAS)](http://english.iap.cas.cn/)
 
 ## Acknowledgments
 
