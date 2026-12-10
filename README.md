@@ -1,6 +1,9 @@
 # PyEarthRiver
 
+<img src="assets/logo.svg" alt="PyEarthRiver Logo" width="160" align="right">
+
 [![License](https://img.shields.io/badge/License-BSD%203--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)
+
 [![Python Version](https://img.shields.io/badge/python-3.8%2B-blue)](https://www.python.org/downloads/)
 [![PyPI version](https://badge.fury.io/py/pyearthriver.svg)](https://badge.fury.io/py/pyearthriver)
 
