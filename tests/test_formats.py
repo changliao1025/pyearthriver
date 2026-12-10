@@ -10,6 +10,7 @@ import unittest
 from pyearthriver.classes.edge import pyedge
 from pyearthriver.classes.flowline import pyflowline
 from pyearthriver.classes.vertex import pyvertex
+from pyearthriver.formats.convert_coordinates import convert_gcs_coordinates_to_flowline
 from pyearthriver.formats.load_flowline import read_flowlines_from_vector
 
 
@@ -97,6 +98,27 @@ class TestLoadFlowline(unittest.TestCase):
         """Test TypeError when passing invalid type."""
         with self.assertRaises(TypeError):
             read_flowlines_from_vector(12345)  # type: ignore
+
+
+class TestConvertCoordinates(unittest.TestCase):
+    """Test coordinate-to-flowline conversion."""
+
+    def test_convert_valid_coordinates(self):
+        coords = [[-77.0, 41.0], [-77.1, 41.1], [-77.2, 41.2]]
+        flowline = convert_gcs_coordinates_to_flowline(coords)
+        self.assertIsNotNone(flowline)
+        self.assertEqual(len(flowline.aEdge), 2)
+        self.assertEqual(len(flowline.aVertex), 3)
+
+    def test_convert_deduplicates_consecutive_points(self):
+        coords = [[-77.0, 41.0], [-77.0, 41.0], [-77.1, 41.1]]
+        flowline = convert_gcs_coordinates_to_flowline(coords)
+        self.assertIsNotNone(flowline)
+        self.assertEqual(len(flowline.aEdge), 1)
+
+    def test_convert_degenerate_returns_none(self):
+        self.assertIsNone(convert_gcs_coordinates_to_flowline([[-77.0, 41.0]]))
+        self.assertIsNone(convert_gcs_coordinates_to_flowline([[-77.0, 41.0], [-77.0, 41.0]]))
 
 
 if __name__ == "__main__":
