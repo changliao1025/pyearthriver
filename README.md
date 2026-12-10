@@ -5,8 +5,8 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25015990.svg)](https://doi.org/10.5281/zenodo.25015990)
 [![License](https://img.shields.io/badge/License-BSD%203--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)
 
-[![Python Version](https://img.shields.io/badge/python-3.8%2B-blue)](https://www.python.org/downloads/)
 [![PyPI version](https://badge.fury.io/py/pyearthriver.svg)](https://badge.fury.io/py/pyearthriver)
+[![PyPI Downloads](https://static.pepy.tech/badge/pyearthriver)](https://pepy.tech/project/pyearthriver)
 
 A Python library for analyzing and processing river network flowlines using graph-based algorithms. PyEarthRiver handles complex river networks with braided channels, loops, and parallel streams.
 
@@ -105,33 +105,6 @@ Runnable examples with synthetic sample datasets are available in the [`examples
 - **`03_stream_ordering_and_confluences.py`**: Calculating confluence branching angles and Strahler stream orders.
 - **`04_pyflowline_integration_pipeline.py`**: The complete end-to-end conditioning pipeline used by `pyflowline`.
 
-## Main Classes
-
-### `pyrivergraph`
-Main class for river network analysis. Provides methods for:
-- Building river network graphs
-- Detecting and removing braided channels
-- Identifying cycles and loops
-- Analyzing network topology
-- Exporting results
-
-### `pyvertex`
-Represents a vertex (node) in the river network with spatial coordinates.
-
-### `pyflowline`
-Represents a flowline (edge sequence) connecting vertices in the network.
-
-### `pyedge`
-Represents an edge connection between two vertices.
-
-### `pyconfluence`
-Represents a confluence point where multiple streams meet.
-
-## Requirements
-
-- Python >= 3.8
-- NumPy >= 1.20.0
-- SciPy >= 1.7.0
 
 ## Development
 
