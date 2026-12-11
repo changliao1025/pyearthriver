@@ -1,33 +1,42 @@
 # PyEarthRiver
 
-<img src="assets/logo.svg" alt="PyEarthRiver Logo" width="160" align="right">
+<p align="center">
+  <img src="https://raw.githubusercontent.com/changliao1025/pyearthriver/main/assets/logo.svg" alt="PyEarthRiver Logo" width="160">
+</p>
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25015990.svg)](https://doi.org/10.5281/zenodo.25015990)
-[![License](https://img.shields.io/badge/License-BSD%203--Clause-blue.svg)](https://opensource.org/licenses/BSD-3-Clause)
-
+[![License](https://img.shields.io/badge/license-BSD%203--Clause-blue.svg)](https://github.com/changliao1025/pyearthriver/blob/main/LICENSE)
 [![PyPI version](https://badge.fury.io/py/pyearthriver.svg)](https://badge.fury.io/py/pyearthriver)
 [![PyPI Downloads](https://static.pepy.tech/badge/pyearthriver)](https://pepy.tech/project/pyearthriver)
 
-A Python library for analyzing and processing river network flowlines using graph-based algorithms. PyEarthRiver handles complex river networks with braided channels, loops, and parallel streams.
+> A Python library for analyzing, conditioning, and processing river network flowlines using graph-based algorithms.
 
-## Features
+## Overview
 
-- **River Network Graph Analysis**: Build and analyze river networks as directed graphs
-- **Braided Channel Detection**: Identify and process braided river channels
-- **Cycle Detection**: Detect and handle loops in river networks
-- **Confluence Analysis**: Analyze river confluence points and junctions
-- **Flowline Processing**: Process and manipulate river flowline data
-- **Topological Operations**: Perform various topological operations on river networks
+PyEarthRiver handles complex river networks with braided channels, loops, and parallel streams using directed graph representations and topological conditioning pipelines.
+
+**PyEarthSuite Ecosystem:**
+PyEarthRiver is part of the modular **PyEarthSuite** ecosystem:
+
+- **[pyearth](https://github.com/changliao1025/pyearth)** - Core GIS operations, spatial toolbox, and system utilities
+- **[pyearthviz](https://github.com/changliao1025/pyearthviz)** - 2D visualization utilities
+- **[pyearthviz3d](https://github.com/changliao1025/pyearthviz3d)** - 3D visualization with GeoVista
+- **[pyearthriver](https://github.com/changliao1025/pyearthriver)** (this package) - River network graph algorithms and data structures
+- **[pyearthmesh](https://github.com/changliao1025/pyearthmesh)** - Mesh generation and manipulation tools
+- **[pyearthbuffer](https://github.com/changliao1025/pyearthbuffer)** - Spatial buffering utilities
+- **[pyearthhelp](https://github.com/changliao1025/pyearthhelp)** - Helper utilities for data access (NWIS, NLDI, GSIM) and HPC operations
 
 ## Installation
 
-Install PyEarthRiver from PyPI:
+### Conda / Pip (Recommended)
 
 ```bash
 pip install pyearthriver
 ```
 
-Or install from source (requires a C++ compiler, Cython, and NumPy to build the Cython extensions):
+### Building from Source
+
+Building from source with Cython extensions (`pyearthriver/algorithms/cython/kernel.pyx`) requires a C++ compiler, Cython, and NumPy (if the Cython extension is not built, PyEarthRiver automatically falls back to pure-Python implementations):
 
 ```bash
 git clone https://github.com/changliao1025/pyearthriver.git
@@ -36,25 +45,16 @@ python setup.py build_ext --inplace
 pip install --no-build-isolation --no-deps -e .
 ```
 
-### Building Cython Extensions
-
-PyEarthRiver includes Cython-accelerated spatial search routines (`pyearthriver/algorithms/cython/kernel.pyx`). When installing from source or modifying `.pyx` files, build the compiled extension in-place:
+For development and testing:
 
 ```bash
-# Ensure Cython and NumPy are installed, along with a C++ compiler
-python setup.py build_ext --inplace
-
-# Force a clean rebuild after modifying .pyx sources
-python setup.py build_ext --inplace --force
+pip install -e ".[dev]"
+pytest
 ```
-
-> **Note:** If the Cython extension is not built, PyEarthRiver automatically falls back to pure-Python implementations.
 
 ## Quick Start
 
 ### 1. High-Level River Network Conditioning Pipeline
-
-Condition a raw river network in a single call:
 
 ```python
 from pyearthriver import (
@@ -97,43 +97,22 @@ graph.remove_cycle()
 ordered_flowlines, orders = graph.define_stream_order(iFlag_so_method_in=1)
 ```
 
-## Examples
+## Key Features
 
-Runnable examples with synthetic sample datasets are available in the [`examples/`](examples/) folder:
-- **`01_basic_network_construction.py`**: Reading GeoJSON, querying sources/sinks, and exporting vector data.
-- **`02_braided_river_and_cycle_removal.py`**: Detecting braided loops, pruning secondary branches, and breaking cycles.
-- **`03_stream_ordering_and_confluences.py`**: Calculating confluence branching angles and Strahler stream orders.
-- **`04_pyflowline_integration_pipeline.py`**: The complete end-to-end conditioning pipeline used by `pyflowline`.
+- **River Network Graph Analysis:** Build and analyze river networks as directed graphs
+- **Braided Channel Detection:** Identify and process braided river channels
+- **Cycle Detection:** Detect and handle loops in river networks
+- **Confluence Analysis:** Analyze river confluence points and junctions
+- **Flowline Processing & Topology:** Condition flowline data and compute Strahler stream orders
+- **Runnable Examples:** Sample datasets and scripts are available in [`examples/`](https://github.com/changliao1025/pyearthriver/tree/main/examples) (`01_basic_network_construction.py` through `04_pyflowline_integration_pipeline.py`)
 
+## Documentation
 
-## Development
-
-To set up a development environment:
-
-```bash
-git clone https://github.com/changliao1025/pyearthriver.git
-cd pyearthriver
-python setup.py build_ext --inplace
-pip install -e ".[dev]"
-```
-
-Run tests:
-
-```bash
-pytest
-```
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## License
-
-This project is licensed under the BSD 3-Clause License - see the [LICENSE](LICENSE) file for details.
+See the repository [`examples/`](https://github.com/changliao1025/pyearthriver/tree/main/examples) and source docstrings for detailed usage. Contributions are welcome via Pull Request.
 
 ## Citation
 
-If you use PyEarthRiver in your research, please cite:
+If you use `PyEarthRiver` in your research, please cite:
 
 ```bibtex
 @software{pyearthriver,
@@ -144,10 +123,17 @@ If you use PyEarthRiver in your research, please cite:
 }
 ```
 
-## Authors
-
-- Chang Liao - [Institute of Atmospheric Physics (IAP), Chinese Academy of Sciences (CAS)](http://english.iap.cas.cn/)
-
 ## Acknowledgments
 
 This work was supported by the U.S. Department of Energy's Earth and Environmental System Sciences Division.
+
+A portion of this research was performed using `Earth System Numerical Simulation Facility` Research Computing at Institute of Atmospheric Physics, Chinese Academy of Sciences.
+
+## License & Disclaimer
+
+Copyright © 2025, Chang Liao.
+Copyright © 2026, Institute of Atmospheric Physics, Chinese Academy of Sciences (IAP).
+Licensed under the **BSD 3-Clause License** — see [LICENSE](https://github.com/changliao1025/pyearthriver/blob/main/LICENSE) for the full terms and conditions. See also [disclaimer.md](https://github.com/changliao1025/pyearthriver/blob/main/disclaimer.md).
+
+**Disclaimer:**
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
