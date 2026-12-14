@@ -1,14 +1,8 @@
-import importlib.util
 import json
 from json import JSONEncoder
 
 import numpy as np
-
-iFlag_cython = importlib.util.find_spec("cython")
-if iFlag_cython is not None:
-    from pyearth.gis.geometry.kernel import calculate_angle_between_point
-else:
-    from pyearth.gis.geometry.calculate_angle_between_point import calculate_angle_between_point
+from pyearth.gis.geometry.calculate_angle_between_point import calculate_angle_between_point
 
 from .flowline import pyflowline
 from .vertex import pyvertex

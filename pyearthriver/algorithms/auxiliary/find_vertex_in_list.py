@@ -1,5 +1,15 @@
 from rtree.index import Index as RTreeindex
 
+try:
+    from pyearthriver.algorithms.cython.kernel import (
+        find_vertex_in_list as _kernel_find_vertex_in_list,
+    )
+
+    _HAS_CYTHON = True
+except ImportError:
+    _kernel_find_vertex_in_list = None
+    _HAS_CYTHON = False
+
 
 def find_vertex_in_list(aVertex_in, pVertex_in, dThreshold_in=1.0e-6):
     """[find the index of a vertex in a list]
@@ -11,6 +21,8 @@ def find_vertex_in_list(aVertex_in, pVertex_in, dThreshold_in=1.0e-6):
     Returns:
         [type]: [description]
     """
+    if _HAS_CYTHON:
+        return _kernel_find_vertex_in_list(aVertex_in, pVertex_in, dThreshold_in)
 
     iFlag_exist = 0
     lIndex = -1

@@ -113,17 +113,20 @@ class TestCythonFallbackBehavior(unittest.TestCase):
         self.assertTrue(callable(py_find_idx.find_vertex_on_edge))
 
     def test_fallback_when_cython_missing(self):
-        """Simulate Cython import failure and verify graceful fallback to pure Python."""
-        with patch.dict("sys.modules", {"pyearthriver.algorithms.cython.kernel": None}):
-            # Attempt fallback resolution as done in rivergraph.py and find_index_in_list.py
-            try:
-                from pyearthriver.algorithms.cython.kernel import find_vertex_on_edge
-            except (ImportError, ModuleNotFoundError):
-                from pyearthriver.algorithms.auxiliary.find_index_in_list import (
-                    find_vertex_on_edge as fallback_func,
-                )
-            self.assertTrue(callable(fallback_func))
-            self.assertEqual(fallback_func, py_find_idx.find_vertex_on_edge)
+        """Simulate Cython unavailability and verify graceful fallback to pure Python."""
+        v1 = pyvertex({"dLongitude_degree": -77.0, "dLatitude_degree": 38.0, "lVertexID": 1})
+        v2 = pyvertex({"dLongitude_degree": -77.1, "dLatitude_degree": 38.1, "lVertexID": 2})
+        target = pyvertex({"dLongitude_degree": -77.0, "dLatitude_degree": 38.0})
+
+        with (
+            patch.object(py_find_v, "_HAS_CYTHON", False),
+            patch.object(py_find_idx, "_HAS_CYTHON", False),
+        ):
+            flag, idx = py_find_v.find_vertex_in_list([v1, v2], target)
+            self.assertEqual((flag, idx), (1, 0))
+            updated, exists = py_find_idx.add_unique_vertex([v1, v2], target)
+            self.assertEqual(exists, 1)
+            self.assertEqual(len(updated), 2)
 
     def test_cython_consistency_if_available(self):
         """If Cython compiled extension is available, test result consistency with pure Python."""
@@ -131,7 +134,7 @@ class TestCythonFallbackBehavior(unittest.TestCase):
             from pyearthriver.algorithms.cython.kernel import find_vertex_in_list as cy_find_v
 
             have_cython = True
-        except (ImportError, ModuleNotFoundError):
+        except ImportError:
             have_cython = False
 
         if not have_cython:
@@ -141,7 +144,8 @@ class TestCythonFallbackBehavior(unittest.TestCase):
         v2 = pyvertex({"dLongitude_degree": -77.1, "dLatitude_degree": 38.1, "lVertexID": 2})
         target = pyvertex({"dLongitude_degree": -77.0, "dLatitude_degree": 38.0})
 
-        py_res = py_find_v.find_vertex_in_list([v1, v2], target)
+        with patch.object(py_find_v, "_HAS_CYTHON", False):
+            py_res = py_find_v.find_vertex_in_list([v1, v2], target)
         cy_res = cy_find_v([v1, v2], target)
         self.assertEqual(py_res, cy_res)
 

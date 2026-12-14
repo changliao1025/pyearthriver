@@ -193,7 +193,6 @@ def setup_test_environment():
         gis.__path__ = []
         gis_geom = types.ModuleType("pyearth.gis.geometry")
         gis_geom.__path__ = []
-        geom_kernel = types.ModuleType("pyearth.gis.geometry.kernel")
         geom_calc = types.ModuleType("pyearth.gis.geometry.calculate_angle_between_point")
 
         def calc_angle(x1, y1, x2, y2, x3, y3):
@@ -206,16 +205,13 @@ def setup_test_environment():
                 return 0.0
             return math.degrees(math.acos(max(-1.0, min(1.0, dot / (mag1 * mag2)))))
 
-        geom_kernel.calculate_angle_between_point = calc_angle
         geom_calc.calculate_angle_between_point = calc_angle
-        gis_geom.kernel = geom_kernel
         gis_geom.calculate_angle_between_point = geom_calc
         gis.geometry = gis_geom
         pyearth.gis = gis
 
         sys.modules["pyearth.gis"] = gis
         sys.modules["pyearth.gis.geometry"] = gis_geom
-        sys.modules["pyearth.gis.geometry.kernel"] = geom_kernel
         sys.modules["pyearth.gis.geometry.calculate_angle_between_point"] = geom_calc
 
         gis_gdal = types.ModuleType("pyearth.gis.gdal")

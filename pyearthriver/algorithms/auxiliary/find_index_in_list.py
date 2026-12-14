@@ -3,13 +3,25 @@ import copy
 import numpy as np
 from rtree.index import Index as RTreeindex
 
+from pyearthriver.algorithms.auxiliary.find_vertex_in_list import find_vertex_in_list
+
 try:
-    from pyearthriver.algorithms.cython.kernel import find_vertex_in_list
-except (ImportError, ModuleNotFoundError):
-    from pyearthriver.algorithms.auxiliary.find_vertex_in_list import find_vertex_in_list
+    from pyearthriver.algorithms.cython.kernel import add_unique_vertex as _kernel_add_unique_vertex
+    from pyearthriver.algorithms.cython.kernel import (
+        find_vertex_on_edge as _kernel_find_vertex_on_edge,
+    )
+
+    _HAS_CYTHON = True
+except ImportError:
+    _kernel_add_unique_vertex = None
+    _kernel_find_vertex_on_edge = None
+    _HAS_CYTHON = False
 
 
 def find_vertex_on_edge(aVertex_in, pEdge_in):
+    if _HAS_CYTHON:
+        return _kernel_find_vertex_on_edge(aVertex_in, pEdge_in)
+
     iFlag_exist = 0
     aIndex = list()
     aIndex_order = list()
@@ -165,6 +177,9 @@ def add_unique_vertex(aVertex_in, pVertex_in, dThreshold_in=1.0e-6):
     Returns:
         [type]: [description]
     """
+    if _HAS_CYTHON:
+        return _kernel_add_unique_vertex(aVertex_in, pVertex_in, dThreshold_in)
+
     iFlag_exist = 0
     nVertex = len(aVertex_in)
 
