@@ -27,6 +27,7 @@ from pyearthriver.algorithms.topology.pruning import (
 )
 from pyearthriver.algorithms.topology.segmentation import (
     build_bidirectional_segment,
+    enforce_min_edge_length,
     find_linear_segments,
     merge_flowline,
     merge_flowline_segment,
@@ -44,6 +45,7 @@ __all__ = [
     "remove_small_river_step",
     # Segmentation
     "build_bidirectional_segment",
+    "enforce_min_edge_length",
     "find_linear_segments",
     "merge_flowline_segment",
     "merge_flowline",

@@ -547,6 +547,23 @@ class pyrivergraph:
 
         return split_flowline_by_length(self, dDistance)
 
+    def enforce_min_edge_length(self, dDistance: float, mode: str = "auto") -> List[pyflowline]:
+        """
+        Enforce a minimum straight-line edge length on flowlines while preserving endpoints.
+
+        Args:
+            dDistance: Minimum edge length threshold in meters (must be > 0).
+            mode: Which edges to enforce: ``"auto"`` (default; headwater -> ``"last"``,
+                outlet -> ``"first"``, interior -> ``"ends"``), ``"ends"``,
+                ``"first"``, ``"last"``, or ``"all"``.
+
+        Returns:
+            List[pyflowline]: Updated flowlines in the graph.
+        """
+        from pyearthriver.algorithms.topology.segmentation import enforce_min_edge_length
+
+        return enforce_min_edge_length(self, dDistance, mode=mode)
+
     def split_flowline_to_edge(self) -> Tuple[List[pyflowline], List[pyedge]]:
         """
         Split flowlines in the graph into single-edge flowlines and update graph state.

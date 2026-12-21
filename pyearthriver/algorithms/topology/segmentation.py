@@ -3,7 +3,7 @@ Topology segmentation and merging algorithms for river networks.
 """
 
 import logging
-from typing import TYPE_CHECKING, List, Optional, Set, Tuple, Union
+from typing import TYPE_CHECKING, Dict, List, Optional, Set, Tuple, Union
 
 import numpy as np
 
@@ -491,3 +491,172 @@ def split_flowline_to_edge(
         graph_or_flowlines._update_graph_flowlines(aFlowline_out)
 
     return aFlowline_out, aEdge_out
+
+
+_VALID_MIN_EDGE_MODES = ("auto", "first", "last", "ends", "all")
+
+
+def _collapse_first_edges(edges: List[pyedge], dDistance: float) -> List[pyedge]:
+    """Collapse leading short edges from the start vertex until dLength >= dDistance."""
+    vertices = [edges[0].pVertex_start] + [e.pVertex_end for e in edges]
+    n_last = len(vertices) - 1
+    for k in range(1, n_last + 1):
+        if vertices[0] == vertices[k]:
+            continue
+        head = pyedge(vertices[0], vertices[k])
+        if head.dLength >= dDistance or k == n_last:
+            return [head] + edges[k:]
+    return list(edges)
+
+
+def _collapse_last_edges(edges: List[pyedge], dDistance: float) -> List[pyedge]:
+    """Collapse trailing short edges into the end vertex until dLength >= dDistance."""
+    vertices = [edges[0].pVertex_start] + [e.pVertex_end for e in edges]
+    for k in range(len(vertices) - 2, -1, -1):
+        if vertices[k] == vertices[-1]:
+            continue
+        tail = pyedge(vertices[k], vertices[-1])
+        if tail.dLength >= dDistance or k == 0:
+            return edges[:k] + [tail]
+    return list(edges)
+
+
+def enforce_min_edge_length(
+    graph_or_flowlines: Union["pyrivergraph", List[pyflowline]],
+    dDistance: float,
+    mode: str = "auto",
+) -> List[pyflowline]:
+    """
+    Enforce a minimum straight-line edge length on flowlines while preserving endpoints.
+
+    Drops intermediate vertices near flowline ends (or along the full reach) so that
+    resulting ``pyedge`` segments meet ``dDistance`` without moving topological start/end
+    vertices (headwaters, confluences, or outlets).
+
+    Args:
+        graph_or_flowlines: River graph instance or list of flowlines.
+        dDistance (float): Minimum edge length threshold in meters (must be > 0).
+        mode (str): Which edges to enforce:
+            - ``"auto"`` (default): choose per flowline based on connectivity—
+              headwater (``in_degree(start) == 0``) uses ``"last"``, outlet
+              (``out_degree(end) == 0``) uses ``"first"``, interior reaches use
+              ``"ends"``, and isolated reaches are left unchanged.
+            - ``"ends"``: enforce on both the first and last edge.
+            - ``"first"``: enforce on the first edge only.
+            - ``"last"``: enforce on the last edge only.
+            - ``"all"``: enforce across all edges including the last edge.
+
+    Returns:
+        List[pyflowline]: Updated flowlines with copied attributes.
+    """
+    if dDistance <= 0:
+        raise ValueError("Distance threshold must be positive.")
+    if mode not in _VALID_MIN_EDGE_MODES:
+        raise ValueError(f"Invalid mode {mode!r}; expected one of {_VALID_MIN_EDGE_MODES}.")
+
+    if isinstance(graph_or_flowlines, list):
+        aFlowline_in: List[pyflowline] = graph_or_flowlines
+        is_graph = False
+    else:
+        aFlowline_in = graph_or_flowlines.aFlowline
+        is_graph = True
+
+    degree_map: Optional[Dict["pyvertex", int]] = None
+    if mode == "auto" and not is_graph:
+        degree_map = {}
+        for fl in aFlowline_in:
+            degree_map[fl.pVertex_start] = degree_map.get(fl.pVertex_start, 0) + 1
+            degree_map[fl.pVertex_end] = degree_map.get(fl.pVertex_end, 0) + 1
+
+    aFlowline_out: List[pyflowline] = []
+    iFlag_graph_update = 0
+
+    for idx, pFlowline in enumerate(aFlowline_in):
+        edges = list(pFlowline.aEdge)
+        if len(edges) <= 1 or pFlowline.dLength <= dDistance:
+            aFlowline_out.append(pFlowline)
+            continue
+
+        if mode == "auto":
+            if is_graph:
+                assert not isinstance(graph_or_flowlines, list)
+                edge_ids = graph_or_flowlines.aFlowline_edges.get(idx)
+                start_id: Optional[int]
+                end_id: Optional[int]
+                if edge_ids is not None:
+                    start_id, end_id = edge_ids
+                else:
+                    start_id = graph_or_flowlines.get_vertex_id(pFlowline.pVertex_start)
+                    end_id = graph_or_flowlines.get_vertex_id(pFlowline.pVertex_end)
+                start_is_conf = (
+                    start_id is not None
+                    and (
+                        graph_or_flowlines.in_degree[start_id]
+                        + graph_or_flowlines.out_degree[start_id]
+                    )
+                    >= 3
+                )
+                end_is_conf = (
+                    end_id is not None
+                    and (
+                        graph_or_flowlines.in_degree[end_id] + graph_or_flowlines.out_degree[end_id]
+                    )
+                    >= 3
+                )
+            else:
+                assert degree_map is not None
+                start_is_conf = degree_map.get(pFlowline.pVertex_start, 0) >= 3
+                end_is_conf = degree_map.get(pFlowline.pVertex_end, 0) >= 3
+
+            if start_is_conf and end_is_conf:
+                effective_mode = "ends"
+            elif end_is_conf:
+                effective_mode = "last"
+            elif start_is_conf:
+                effective_mode = "first"
+            else:
+                aFlowline_out.append(pFlowline)
+                continue
+        else:
+            effective_mode = mode
+
+        if effective_mode == "first":
+            new_edges = _collapse_first_edges(edges, dDistance)
+        elif effective_mode == "last":
+            new_edges = _collapse_last_edges(edges, dDistance)
+        elif effective_mode == "ends":
+            new_edges = _collapse_first_edges(edges, dDistance)
+            if len(new_edges) > 1:
+                new_edges = _collapse_last_edges(new_edges, dDistance)
+        else:  # effective_mode == "all"
+            vertices = [edges[0].pVertex_start] + [e.pVertex_end for e in edges]
+            kept = [vertices[0]]
+            for v in vertices[1:-1]:
+                if v == kept[-1]:
+                    continue
+                if pyedge(kept[-1], v).dLength >= dDistance:
+                    kept.append(v)
+            end_v = vertices[-1]
+            while len(kept) > 1 and (
+                kept[-1] == end_v or pyedge(kept[-1], end_v).dLength < dDistance
+            ):
+                kept.pop()
+            if kept[-1] == end_v:
+                new_edges = edges
+            else:
+                kept.append(end_v)
+                new_edges = [pyedge(kept[i], kept[i + 1]) for i in range(len(kept) - 1)]
+
+        if len(new_edges) != len(edges):
+            pNewFlowline = pyflowline(new_edges)
+            pNewFlowline.copy_attributes(pFlowline)
+            aFlowline_out.append(pNewFlowline)
+            iFlag_graph_update = 1
+        else:
+            aFlowline_out.append(pFlowline)
+
+    if is_graph and iFlag_graph_update == 1:
+        assert not isinstance(graph_or_flowlines, list)
+        graph_or_flowlines._update_graph_flowlines(aFlowline_out)
+
+    return aFlowline_out
