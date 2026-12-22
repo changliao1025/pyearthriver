@@ -117,6 +117,46 @@ flowchart LR
 - **Downstream reach** drops `d1` so its **first** edge (`C -> d2`) satisfies `>= dDistance`.
 - **Confluence `C`** and all interior vertices beyond `u0`, `w0`, and `d2` remain untouched.
 
+### 4.2 Illustration of `mode="all"` (Full-Reach Simplification)
+
+`mode="all"` runs a **forward greedy pass** followed by a **tail adjustment** so every constrained edge along the entire reach satisfies `>= dDistance`, while keeping `v_0` and `v_n` fixed:
+
+```mermaid
+flowchart LR
+    subgraph BeforeAll["Before: Sub-cell staircase along full reach (e.g., dDistance = 5 km)"]
+        direction LR
+        a0["v0 (kept)"] -->|"0.6 km"| a1["v1 (drop)"]
+        a1 -->|"0.6 km"| a2["v2 (drop)"]
+        a2 -->|"4.0 km"| a3["v3 (kept: 5.1 km from v0)"]
+        a3 -->|"0.6 km"| a4["v4 (drop)"]
+        a4 -->|"4.8 km"| a5["v5 (kept -> popped in tail step)"]
+        a5 -->|"0.7 km"| a6["v6 = vn (end)"]
+    end
+```
+
+```mermaid
+flowchart LR
+    subgraph After All["After: enforce_min_edge_length(..., mode='all')"]
+        direction LR
+        b0["v0 (start preserved)"] -->|"5.1 km >= 5 km"| b3["v3 (kept)"]
+        b3 -->|"5.9 km >= 5 km"| b6["v6 = vn (end preserved)"]
+    end
+```
+
+**Step-by-step trace:**
+1. **Forward pass (`kept = [v0]`):**
+   - `v1` (0.6 km from `v0`) < 5 km → dropped.
+   - `v2` (1.2 km from `v0`) < 5 km → dropped.
+   - `v3` (5.1 km from `v0`) ≥ 5 km → **kept** (`kept = [v0, v3]`).
+   - `v4` (0.6 km from `v3`) < 5 km → dropped.
+   - `v5` (5.4 km from `v3`) ≥ 5 km → **kept** (`kept = [v0, v3, v5]`).
+2. **Tail adjustment (check distance from `kept[-1]` to `vn = v6`):**
+   - `v5 → v6` is `0.7 km` < 5 km → **pop `v5`** (`kept = [v0, v3]`).
+   - `v3 → v6` is `5.9 km` ≥ 5 km → stop.
+3. **Rebuild:** Append `v6` and emit edges `v0 → v3` (`5.1 km`) and `v3 → v6` (`5.9 km`). Both meet `>= dDistance`, and the topological endpoints `v0` and `v6` are unchanged.
+
+> **Edge case:** If the end-to-end straight-line distance `pyedge(v0, vn).dLength < dDistance`, the tail adjustment pops back to `kept = [v0]` and emits the single straight edge `v0 → vn` (never moves `v0` or `vn`).
+
 ## 5. Integration in `pyflowline` (Follow-up)
 In `pyflowline/algorithms/process_flowline.py` (called by `pyflowline/classes/basin.py`), after `merge_flowline()` / `define_stream_segment()` (and before exporting `flowline_simplified.geojson`), optionally call:
 ```python
